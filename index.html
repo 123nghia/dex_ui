@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sổ Cái BTC - Bitcoin Ledger</title>
+    <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>₿ Sổ Cái BTC</h1>
+            <div class="price-widget">
+                <div class="price-label">Giá BTC hiện tại:</div>
+                <div class="price-value" id="currentPrice">$0.00</div>
+                <div class="price-change" id="priceChange">0.00%</div>
+                <button class="btn-refresh" onclick="refreshPrice()">🔄</button>
+            </div>
+            <div class="wallet-widget">
+                <div class="wallet-label">Ví BTC:</div>
+                <div class="wallet-address" id="walletAddress">(chưa kết nối)</div>
+                <div class="wallet-balance" id="walletBalance">-- BTC</div>
+                <button class="btn-refresh" onclick="promptSetWallet()">🔗 Kết nối ví</button>
+            </div>
+            <div class="mode-widget">
+                <label class="switch">
+                    <input type="checkbox" id="simpleModeToggle" onchange="toggleSimpleMode()">
+                    <span class="slider"></span>
+                </label>
+                <span class="mode-label">Simple Mode</span>
+                <label class="switch" style="margin-left:12px;">
+                    <input type="checkbox" id="proModeToggle" onchange="toggleProMode()">
+                    <span class="slider"></span>
+                </label>
+                <span class="mode-label">Pro Mode</span>
+            </div>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Holdings BTC</div>
+                <div class="stat-value" id="holdingsBtc">0.00000000</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Giá vốn trung bình</div>
+                <div class="stat-value" id="avgCost">$0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Lãi/Lỗ đã thực hiện</div>
+                <div class="stat-value" id="realizedPnl">$0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Lãi/Lỗ chưa thực hiện</div>
+                <div class="stat-value" id="unrealizedPnl">$0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Tổng giá trị</div>
+                <div class="stat-value" id="totalValue">$0.00</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="form-section" id="simplePanel" style="display:none">
+                <h2>Simple Mode</h2>
+                <div class="simple-grid">
+                    <div class="simple-row">
+                        <label>Loại</label>
+                        <div class="seg">
+                            <button type="button" id="simpleBuy" class="seg-btn active" onclick="setSimpleSide('buy')">Mua</button>
+                            <button type="button" id="simpleSell" class="seg-btn" onclick="setSimpleSide('sell')">Bán</button>
+                        </div>
+                    </div>
+                    <div class="simple-row">
+                        <label>Số lượng BTC</label>
+                        <input type="number" id="simpleQty" step="0.00000001" min="0" placeholder="0.001">
+                    </div>
+                    <div class="simple-row">
+                        <label>Giá hiện tại</label>
+                        <div class="simple-price">
+                            <span id="simplePrice">$0.00</span>
+                            <button type="button" class="btn-use-current" onclick="fillSimplePrice()">Lấy giá</button>
+                        </div>
+                    </div>
+                    <button class="btn-primary" onclick="simpleTrade()">Thực hiện (mô phỏng)</button>
+                </div>
+            </div>
+
+            <div class="form-section" id="proPanel" style="display:none">
+                <h2>Pro Mode</h2>
+                <div class="simple-grid">
+                    <div class="simple-row">
+                        <label>Chế độ lệnh</label>
+                        <div class="seg">
+                            <button type="button" id="proBuy" class="seg-btn active" onclick="setProSide('buy')">Mua</button>
+                            <button type="button" id="proSell" class="seg-btn" onclick="setProSide('sell')">Bán</button>
+                            <button type="button" id="proAlt" class="seg-btn" onclick="setProSide('alternate')">Luân phiên</button>
+                        </div>
+                    </div>
+                    <div class="simple-row">
+                        <label>Số lượng BTC</label>
+                        <input type="number" id="proQty" step="0.00000001" min="0" placeholder="0.002">
+                    </div>
+                    <div class="simple-row">
+                        <label>Nguồn giá</label>
+                        <div class="seg">
+                            <button type="button" id="proPriceCurrent" class="seg-btn active" onclick="setProPriceMode('current')">Giá hiện tại</button>
+                            <button type="button" id="proPriceManual" class="seg-btn" onclick="setProPriceMode('manual')">Nhập tay</button>
+                        </div>
+                        <input type="number" id="proManualPrice" step="0.01" min="0" placeholder="35000" style="max-width:160px; display:none;">
+                    </div>
+                    <div class="simple-row">
+                        <label>Phí (USD)</label>
+                        <input type="number" id="proFee" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="simple-row">
+                        <label>Lặp</label>
+                        <input type="number" id="proRepeat" step="1" min="1" value="10" style="max-width:120px;">
+                        <label>Khoảng cách (ms)</label>
+                        <input type="number" id="proInterval" step="50" min="0" value="500" style="max-width:120px;">
+                    </div>
+                    <div class="simple-row">
+                        <label>Ghi chú</label>
+                        <input type="text" id="proNote" placeholder="pro">
+                    </div>
+                    <button class="btn-primary" id="proStartBtn" onclick="startProBatch()">Bắt đầu (mô phỏng)</button>
+                </div>
+            </div>
+
+            <div class="form-section" id="advancedPanel">
+                <h2>Thêm Giao Dịch</h2>
+                <form id="transactionForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Loại giao dịch</label>
+                            <select id="side" required>
+                                <option value="buy">Mua (Buy)</option>
+                                <option value="sell">Bán (Sell)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Ngày giao dịch</label>
+                            <input type="datetime-local" id="date" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Số lượng BTC</label>
+                            <input type="number" id="quantityBtc" step="0.00000001" min="0" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Giá mua/bán (USD/BTC)</label>
+                            <input type="number" id="priceUsd" step="0.01" min="0" required>
+                            <button type="button" class="btn-use-current" onclick="useCurrentPrice()">Dùng giá hiện tại</button>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Phí giao dịch (USD)</label>
+                            <input type="number" id="feeUsd" step="0.01" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Ghi chú</label>
+                            <input type="text" id="note" placeholder="Ví dụ: Binance, Coinbase...">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary">Thêm Giao Dịch</button>
+                </form>
+            </div>
+
+            <div class="transactions-section">
+                <div class="tabs">
+                    <button class="tab active" data-tab="history">Lịch Sử Giao Dịch</button>
+                    <button class="tab" data-tab="orderbook">Sổ lệnh (BTCUSDT)</button>
+                    
+                </div>
+                <div id="tab-history" class="tab-pane active">
+                    <h2 style="display:none">Lịch Sử Giao Dịch</h2>
+                    <div class="table-container">
+                        <table id="transactionsTable">
+                            <thead>
+                                <tr>
+                                    <th>Ngày</th>
+                                    <th>Loại</th>
+                                    <th>Số lượng BTC</th>
+                                    <th>Giá (USD)</th>
+                                    <th>Phí (USD)</th>
+                                    <th>Tổng (USD)</th>
+                                    <th>Ghi chú</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionsBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="tab-orderbook" class="tab-pane">
+                    <div class="orderbook-controls">
+                        <label>Depth: <input type="range" id="depthRange" min="5" max="100" step="5" value="20"> <span id="depthValue">20</span></label>
+                        <button class="btn-refresh" onclick="loadOrderbook()">Làm mới</button>
+                    </div>
+                    <div class="orderbook-grid">
+                        <div>
+                            <h3>Asks (Bán)</h3>
+                            <table class="orderbook-table">
+                                <thead>
+                                    <tr><th>Price (USDT)</th><th>Kích thước (USDT)</th><th>Tổng (USDT)</th></tr>
+                                </thead>
+                                <tbody id="asksBody"></tbody>
+                            </table>
+                        </div>
+                        <div>
+                            <h3>Bids (Mua)</h3>
+                            <table class="orderbook-table">
+                                <thead>
+                                    <tr><th>Price (USDT)</th><th>Kích thước (USDT)</th><th>Tổng (USDT)</th></tr>
+                                </thead>
+                                <tbody id="bidsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+
+    <script src="static/script.js"></script>
+</body>
+</html>
+
